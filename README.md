@@ -17,6 +17,10 @@
 
 ## Developer documentation
 
+Dependabot pull requests are squash-merged after the CI workflow succeeds. Configure
+the CI jobs as required branch protection checks to ensure GitHub also enforces
+them for later updates and other merge requirements.
+
 ### NodeJS
 
 ```shell

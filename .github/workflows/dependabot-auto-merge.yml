@@ -1,0 +1,33 @@
+name: Dependabot auto-merge
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  dependabot:
+    if: >-
+      github.repository == 'Oliboy50/coinche' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge Dependabot pull requests
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          pr_numbers=$(jq -r '.workflow_run.pull_requests[].number' "$GITHUB_EVENT_PATH")
+          for pr_number in $pr_numbers; do
+            pr=$(gh api "repos/$GH_REPO/pulls/$pr_number")
+            if echo "$pr" | jq -e --arg sha "$HEAD_SHA" \
+              '.state == "open" and .user.login == "dependabot[bot]" and .head.sha == $sha' > /dev/null; then
+              gh pr merge "$pr_number" --auto --squash --match-head-commit "$HEAD_SHA"
+            fi
+          done
